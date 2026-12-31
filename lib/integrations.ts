@@ -62,20 +62,35 @@ export const DOMAIN_INTEL_TOOLS = [
   {
     id: "whoxy-lookup",
     label: "Whoxy WHOIS & History",
-    actions: ["domain", "history", "reverse_whois", "balance"],
+    actions: ["whois", "history", "reverse", "balance"],
     description: "Live domain ownership, registrar records, reverse WHOIS, and quota balance.",
   },
   {
     id: "leakix-lookup",
     label: "LeakIX Exposure Recon",
-    actions: ["domain", "host", "services", "search"],
-    description: "Exposed services, open ports, certificate telemetry, and leaks per host/domain.",
+    actions: ["domain", "host", "subdomains", "search"],
+    description: "Exposed services, subdomains, host ports, and leak events.",
   },
   {
     id: "viewdns-lookup",
     label: "ViewDNS Network & DNS",
-    actions: ["dns", "whois", "reverseip", "portscan", "traceroute", "propagation"],
-    description: "Authoritative DNS records, reverse IP co-hosting, and global propagation.",
+    actions: [
+      "dnsrecord",
+      "iphistory",
+      "subdomains",
+      "reverseip",
+      "reversedns",
+      "reversens",
+      "reversemx",
+      "whois",
+      "reversewhois",
+      "httpheaders",
+      "iplocation",
+      "abuselookup",
+      "portscan",
+      "balance",
+    ],
+    description: "Authoritative DNS records, reverse IP/NS/MX/WHOIS, IP history, and port scan.",
   },
 ] as const;
 
@@ -128,10 +143,12 @@ export function validateDomainIntelInput(input: {
   if (tool !== "whoxy-lookup" && tool !== "leakix-lookup" && tool !== "viewdns-lookup") {
     throw new Error("tool must be 'whoxy-lookup', 'leakix-lookup', or 'viewdns-lookup'.");
   }
-  const action = sanitizeId(input.action || (tool === "whoxy-lookup" ? "domain" : tool === "leakix-lookup" ? "domain" : "dns"), "domain");
+  const defaultAction =
+    tool === "whoxy-lookup" ? "whois" : tool === "leakix-lookup" ? "domain" : "dnsrecord";
+  const action = sanitizeId(input.action || defaultAction, defaultAction);
   const target = String(input.target || "").trim();
 
-  if (tool === "whoxy-lookup" && action === "balance") {
+  if ((tool === "whoxy-lookup" || tool === "viewdns-lookup") && action === "balance") {
     return { tool, action: "balance", target: target || "account" };
   }
 
@@ -516,17 +533,24 @@ export async function runDomainIntelQuery(input: {
   if (validated.tool === "whoxy-lookup" && validated.action !== "balance") {
     scriptParams.domain = validated.target;
     scriptParams.target = validated.target;
-    if (validated.action === "reverse_whois") {
-      scriptParams.keyword = validated.target;
+    if (validated.action === "reverse") {
+      scriptParams.reverseBy = (input.extra?.reverseBy as string) || "keyword";
+      scriptParams.query = validated.target;
     }
   } else if (validated.tool === "leakix-lookup") {
+    if (validated.action === "host") {
+      scriptParams.ip = validated.target;
+    } else if (validated.action === "search") {
+      scriptParams.scope = (input.extra?.scope as string) || "service";
+      scriptParams.query = validated.target;
+    } else {
+      scriptParams.domain = validated.target;
+    }
     scriptParams.target = validated.target;
-    scriptParams.domain = validated.target;
-    scriptParams.query = validated.target;
-  } else if (validated.tool === "viewdns-lookup") {
+  } else if (validated.tool === "viewdns-lookup" && validated.action !== "balance") {
+    scriptParams.target = validated.target;
     scriptParams.domain = validated.target;
     scriptParams.host = validated.target;
-    scriptParams.target = validated.target;
   }
 
   try {
@@ -536,7 +560,7 @@ export async function runDomainIntelQuery(input: {
 
     const res = await callUserMcpTool("script-run", {
       name: validated.tool,
-      params: scriptParams,
+      args: scriptParams,
     });
 
     let parsedResult: unknown = res.structured ?? res.contentText ?? {};

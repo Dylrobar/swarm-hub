@@ -472,7 +472,7 @@ export function DomainIntelPanel({
                   value={action}
                   onChange={(e) => setAction(e.target.value)}
                 >
-                  {(currentToolMeta?.actions || ["domain", "balance", "dns", "search"]).map(
+                  {(currentToolMeta?.actions || ["whois", "history", "reverse", "balance", "domain", "dnsrecord"]).map(
                     (a) => (
                       <option key={a} value={a}>
                         {a}
@@ -518,8 +518,8 @@ export function DomainIntelPanel({
                 disabled={submitting}
                 onClick={() => {
                   setTool("viewdns-lookup");
-                  setAction("dns");
-                  void executeLookup("viewdns-lookup", "dns", target || "nodemesh.uk");
+                  setAction("dnsrecord");
+                  void executeLookup("viewdns-lookup", "dnsrecord", target || "nodemesh.uk");
                 }}
               >
                 Quick ViewDNS

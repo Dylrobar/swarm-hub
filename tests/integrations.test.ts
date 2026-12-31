@@ -93,7 +93,7 @@ describe("Domain Intel Input Validation & MCP Bridge Resilience", () => {
 
     const vdns = validateDomainIntelInput({
       tool: "viewdns-lookup",
-      action: "dns",
+      action: "dnsrecord",
       target: "nodemesh.uk",
     });
     assert.equal(vdns.tool, "viewdns-lookup");
