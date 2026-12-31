@@ -232,7 +232,7 @@ const DEFAULT_C2_NODES: C2EdgeNodeRecord[] = [
   {
     id: "nodemesh-flagship-edge",
     label: "Cloudflare Flagship Edge Worker",
-    edge_url: "https://swarm-v2-flagship-edge.demonrobar.workers.dev/health",
+    edge_url: "https://swarm-v2-flagship-edge.demonrobar.workers.dev/api/health",
     origin_url: "https://swarm-v2-flagship-edge.demonrobar.workers.dev",
     tunnel_id: null,
     status: "unknown",
