@@ -34,27 +34,27 @@ import type {
 export const MCP_BRIDGE_TOOLS = [
   {
     name: "openrouter_code_review",
-    provider: "OpenRouter / Gemini 2.5 Pro",
-    description: "Deep multi-file code review and security/architecture critique.",
-    defaultModel: "google/gemini-2.5-pro",
+    provider: "OpenRouter / Claude 5.6 -> Kimi K3.1",
+    description: "Cross-family adversarial code review with automatic model fallback.",
+    defaultModel: "anthropic/claude-sonnet-5.6",
   },
   {
     name: "deepseek_v4_reason",
-    provider: "DeepSeek Direct",
-    description: "Step-by-step formal reasoning, root-cause analysis, and verification.",
-    defaultModel: "deepseek-reasoner",
+    provider: "DeepSeek V4 Direct",
+    description: "1M-context reasoning, architecture audit, and root-cause verification.",
+    defaultModel: "deepseek-v4-pro",
   },
   {
     name: "deepseek_web_search",
-    provider: "DeepSeek + Grounded Web",
-    description: "Live search synthesis and technical claim verification.",
-    defaultModel: "deepseek-chat",
+    provider: "DeepSeek Search",
+    description: "Raw web search via /v1/tools/search with rerank_score filtering.",
+    defaultModel: "deepseek-search",
   },
   {
     name: "openrouter_grounded_research",
-    provider: "OpenRouter + Perplexity Sonar",
-    description: "Real-time cited research across documentation and CVEs/advisories.",
-    defaultModel: "perplexity/sonar-pro",
+    provider: "OpenRouter Web Plugin",
+    description: "Live web-grounded technical research via exa, firecrawl, or perplexity.",
+    defaultModel: "moonshotai/kimi-k3.1-pro",
   },
 ] as const;
 
@@ -301,6 +301,45 @@ export async function probeMcpBridgeHealth(): Promise<{
   }
 }
 
+function normalizeMcpBridgeArgs(
+  toolName: string,
+  args: Record<string, unknown>,
+): Record<string, unknown> {
+  if (toolName === "openrouter_code_review") {
+    const codeOrDiff = String(args.code_or_diff ?? args.code ?? args.prompt ?? "").trim();
+    const task = String(args.task ?? args.context ?? "Audit code and architecture").trim();
+    const out: Record<string, unknown> = { task, code_or_diff: codeOrDiff };
+    if (args.primary_model || args.model) out.primary_model = String(args.primary_model ?? args.model);
+    if (args.effort) out.effort = String(args.effort);
+    if (typeof args.max_tokens === "number") out.max_tokens = args.max_tokens;
+    return out;
+  }
+  if (toolName === "deepseek_v4_reason") {
+    const prompt = String(args.prompt ?? args.problem ?? args.question ?? args.query ?? "").trim();
+    const out: Record<string, unknown> = { prompt };
+    if (args.model) out.model = String(args.model);
+    if (args.effort) out.effort = String(args.effort);
+    if (args.system_prompt) out.system_prompt = String(args.system_prompt);
+    return out;
+  }
+  if (toolName === "deepseek_web_search") {
+    const query = String(args.query ?? args.question ?? args.prompt ?? "").trim();
+    const out: Record<string, unknown> = { query };
+    if (typeof args.count === "number") out.count = args.count;
+    if (typeof args.min_rerank_score === "number") out.min_rerank_score = args.min_rerank_score;
+    if (typeof args.need_content === "boolean") out.need_content = args.need_content;
+    return out;
+  }
+  if (toolName === "openrouter_grounded_research") {
+    const question = String(args.question ?? args.query ?? args.prompt ?? "").trim();
+    const out: Record<string, unknown> = { question };
+    if (args.model) out.model = String(args.model);
+    if (args.search_engine) out.search_engine = String(args.search_engine);
+    return out;
+  }
+  return args;
+}
+
 export async function invokeMcpBridgeTool(input: {
   tool: string;
   args: Record<string, unknown>;
@@ -309,10 +348,15 @@ export async function invokeMcpBridgeTool(input: {
 }): Promise<McpBridgeRunRecord> {
   const startedAt = performance.now();
   const id = `mcp_${crypto.randomBytes(6).toString("hex")}`;
-  const cleanArgs = scrubSecrets(input.args || {}).value;
+  const rawCleanArgs = scrubSecrets(input.args || {}).value;
   const toolName = sanitizeId(input.tool, "openrouter_code_review");
+  const cleanArgs = normalizeMcpBridgeArgs(toolName, rawCleanArgs);
   const modelMeta = MCP_BRIDGE_TOOLS.find((t) => t.name === toolName);
-  const model = cleanArgs.model ? String(cleanArgs.model) : modelMeta?.defaultModel || null;
+  const model = cleanArgs.model
+    ? String(cleanArgs.model)
+    : cleanArgs.primary_model
+      ? String(cleanArgs.primary_model)
+      : modelMeta?.defaultModel || null;
   const token = getMcpBridgeToken();
 
   const shouldTryDirect = input.mode !== "swarm_delegated" && Boolean(token);

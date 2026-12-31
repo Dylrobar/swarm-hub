@@ -136,10 +136,12 @@ export function McpBridgePanel({
         ...parsedExtra,
       };
       if (tool === "openrouter_code_review") {
-        args.code = args.code || prompt;
-        args.context = args.context || "Swarm Cloud Hub unified architecture";
+        args.task = args.task || "Review Swarm Cloud Hub code / architecture";
+        args.code_or_diff = args.code_or_diff || prompt;
       } else if (tool === "deepseek_v4_reason") {
-        args.problem = args.problem || prompt;
+        args.prompt = args.prompt || prompt;
+      } else if (tool === "openrouter_grounded_research") {
+        args.question = args.question || prompt;
       } else {
         args.query = args.query || prompt;
       }
