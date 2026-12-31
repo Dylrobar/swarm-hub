@@ -8,7 +8,12 @@ import type {
 } from "./types";
 
 function getAgentSwarmUrl(): string {
-  return (process.env.AGENT_SWARM_URL || "https://swarm.nodemesh.uk").trim().replace(/\/+$/, "");
+  const raw = (process.env.AGENT_SWARM_URL || "https://swarm.nodemesh.uk").trim().replace(/\/+$/, "");
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return raw;
+  }
 }
 
 function getAgentSwarmToken(): string {
