@@ -1,0 +1,41 @@
+{
+  "name": "swarm-v2-vercel-hub",
+  "version": "0.9.0",
+  "private": true,
+  "description": "Unified Swarm v2 Vercel Cloud Hub — Seamless Control Plane for Agent Swarm, OpenRouter+DeepSeek MCP Bridge, Cloudflare Flagship Edge, Domain Intel (Whoxy/LeakIX/ViewDNS), NodeMesh C2 Edge, Firecracker Sandboxes, AI Gateway, Mem0 Memory, Neon Postgres, Vercel Blob, Queues & Durable DAG Workflows",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "next dev -p 3030",
+    "build": "next build",
+    "start": "next start -p 3030",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && node --check scripts/migrate.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "test": "npx tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@opentelemetry/api": "^1.9.1",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/blob": "^2.0.0",
+    "@vercel/functions": "^4.0.10",
+    "@vercel/otel": "^2.3.0",
+    "@vercel/queue": "^0.12.1",
+    "@vercel/sandbox": "^5.4.1",
+    "@vercel/speed-insights": "^2.1.1",
+    "mem0ai": "^3.3.1",
+    "next": "^15.3.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "workflow": "^5.13.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3"
+  }
+}
